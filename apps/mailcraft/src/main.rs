@@ -196,7 +196,7 @@ impl HostUpdates {
     /// For a copy that updates itself and is one of the project's packages, in a run that keeps
     /// its settings.
     fn of_this_copy() -> Option<HostUpdates> {
-        if build_sha() == "dev" || !prefs_enabled() {
+        if !cfg!(feature = "updater") || build_sha() == "dev" || !prefs_enabled() {
             return None;
         }
         let install = install::this_copy();
@@ -1762,9 +1762,11 @@ fn services(
         google_client_secret: google_client_secret(),
         // Whether a new version is out: GitHub is asked about this build's repository and told
         // nothing else, once a day when the owner wants that, or when they press Check for Updates.
-        update_check: Some(Box::new(move |pre_releases| {
-            background(&update_ctx, "update check", move || mailcraft_net::update::latest(pre_releases).map_err(|e| e.to_string()))
-        })),
+        update_check: cfg!(feature = "updater").then(|| {
+            Box::new(move |pre_releases| {
+                background(&update_ctx, "update check", move || mailcraft_net::update::latest(pre_releases).map_err(|e| e.to_string()))
+            }) as Box<dyn Fn(_) -> _>
+        }),
         // A build that isn't one of the project's packages (they name their commit) never asks.
         development_build: build_sha() == "dev",
         // A copy that updates itself downloads a newer release, checked by its signature.
