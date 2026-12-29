@@ -11,7 +11,7 @@ description = "MailCraft desktop app"
 workspace = true
 
 [features]
-default = ["updater"]
+default = []
 # The check for a new version and the self-update. A package that is updated by the system's package manager
 # builds without it: File › About then has no Updates, and GitHub is never asked.
 updater = []
